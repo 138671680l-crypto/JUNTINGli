@@ -5,8 +5,8 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Calendar, Heart, Flame, Sparkles, MessageCircle } from 'lucide-react';
-import { generateHeatmapDays, formatDate, getMondayIndexedDay } from '../utils/dateHelper';
+import { Sparkles, Heart, Flame, Calendar, Tag } from 'lucide-react';
+import { generateHeatmapDays, formatDate } from '../utils/dateHelper';
 import { CompletionHistory } from '../types';
 
 interface HeatmapProps {
@@ -16,172 +16,235 @@ interface HeatmapProps {
   todayCompletionsCount: number;
 }
 
+// 12 Monthly Theme Colors and Names
+export const MONTHLY_THEMES: { [key: number]: { name: string; primary: string; text: string; bg: string; border: string } } = {
+  0: { name: "JAN COLD FROST", primary: "#0284C7", text: "text-sky-700", bg: "bg-sky-50", border: "border-sky-200" }, // Jan
+  1: { name: "FEB SWEET VALENTINE", primary: "#DB2777", text: "text-pink-600", bg: "bg-pink-50", border: "border-pink-200" }, // Feb
+  2: { name: "MAR SPRING FOLIAGE", primary: "#059669", text: "text-emerald-700", bg: "bg-emerald-50", border: "border-emerald-200" }, // Mar
+  3: { name: "APR CHERRY PEACH", primary: "#E11D48", text: "text-rose-600", bg: "bg-rose-50", border: "border-rose-200" }, // Apr
+  4: { name: "MAY LEMON SUNSHINE", primary: "#D97706", text: "text-amber-600", bg: "bg-amber-50", border: "border-amber-200" }, // May
+  5: { name: "JUN SUMMER OCEAN", primary: "#0D9488", text: "text-teal-700", bg: "bg-teal-50", border: "border-teal-200" }, // Jun
+  6: { name: "JUL SUNSET BEACH", primary: "#EA580C", text: "text-orange-600", bg: "bg-orange-50", border: "border-orange-200" }, // Jul
+  7: { name: "AUG RetrO fields", primary: "#7C3AED", text: "text-violet-700", bg: "bg-violet-50", border: "border-violet-200" }, // Aug
+  8: { name: "SEP GOLDEN HARVEST", primary: "#B45309", text: "text-yellow-700", bg: "bg-yellow-50", border: "border-yellow-200" }, // Sep
+  9: { name: "OCT COZY GINGER", primary: "#C2410C", text: "text-amber-800", bg: "bg-amber-100/50", border: "border-amber-200" }, // Oct
+  10: { name: "NOV WINTRY COCOA", primary: "#78350F", text: "text-amber-900", bg: "bg-orange-50", border: "border-amber-900/10" }, // Nov
+  11: { name: "DEC CRIMSON HOLLY", primary: "#BE123C", text: "text-red-700", bg: "bg-red-50", border: "border-red-200" }, // Dec
+};
+
 export default function Heatmap({
   history,
   selectedDate,
   onSelectDate,
   todayCompletionsCount,
 }: HeatmapProps) {
-  // Generate the 12-week layout (84 days)
+  // Generate list of 84 days context (12 weeks)
   const heatmapDays = generateHeatmapDays(new Date());
   
-  // Group days into 12 columns of 7 days (Monday to Sunday)
+  // Group days into columns of 12 weeks
   const columns: Date[][] = [];
   for (let i = 0; i < 12; i++) {
     columns.push(heatmapDays.slice(i * 7, (i + 1) * 7));
   }
 
-  // Active hover date for custom tooltips
   const [hoveredDate, setHoveredDate] = useState<string | null>(null);
   const [tooltipPosition, setTooltipPosition] = useState<{ x: number; y: number } | null>(null);
 
+  // Retrieve completions on a date
   const getDayCompletions = (dateStr: string) => {
     const todayStr = formatDate(new Date());
     if (dateStr === todayStr) {
       return todayCompletionsCount;
     }
-    
     const record = history[dateStr];
     return record ? record.completedTodos.length : 0;
   };
 
-  const getCellColorClass = (count: number) => {
-    if (count === 0) return 'bg-amber-50/50 hover:bg-amber-100/50 border border-amber-100/30';
-    if (count === 1) return 'bg-pink-100 border border-pink-200 text-pink-700 shadow-[0_2px_8px_rgba(255,182,193,0.3)]';
-    if (count === 2) return 'bg-pink-200 border border-pink-300 text-pink-800 shadow-[0_3px_10px_rgba(255,133,162,0.4)]';
-    if (count === 3) return 'bg-pink-300 border border-pink-400 text-white shadow-[0_4px_12px_rgba(255,105,180,0.5)]';
-    return 'bg-pink-400 border border-pink-500 text-white font-bold shadow-[0_5px_15px_rgba(247,37,133,0.6)] animate-pulse-slow';
+  // Find the badge symbol of collected tile badges on a specific date (if any)
+  const getDayBadge = (dateStr: string): string | null => {
+    const record = history[dateStr];
+    if (!record || !record.completedTodos) return null;
+    
+    // Find first completed todo that contains a badge symbol
+    const found = record.completedTodos.find(t => t.badgeSymbol);
+    return found ? found.badgeSymbol : null;
   };
+
+  // Get active month based on the hovered date or selectedDate fallback
+  const referenceDateStr = hoveredDate || selectedDate || formatDate(new Date());
+  const referenceMonthIdx = new Date(referenceDateStr).getMonth();
+  const theme = MONTHLY_THEMES[referenceMonthIdx] || MONTHLY_THEMES[5];
 
   const handleMouseEnter = (e: React.MouseEvent, dateStr: string) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const parentRect = e.currentTarget.parentElement?.parentElement?.getBoundingClientRect();
-    
-    if (parentRect) {
-      // Calculate relative position to containing grid
+    const parent = e.currentTarget.parentElement?.parentElement?.getBoundingClientRect();
+    if (parent) {
       setTooltipPosition({
-        x: rect.left - parentRect.left + rect.width / 2,
-        y: rect.top - parentRect.top - 8,
+        x: rect.left - parent.left + rect.width / 2,
+        y: rect.top - parent.top - 10,
       });
     }
     setHoveredDate(dateStr);
   };
 
-  const dayLabels = ['一', '二', '三', '四', '五', '六', '日'];
+  const dayLabels = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
-  // Calculate stats
+  // Total stat aggregations
   const totalCompleted = Object.values(history).reduce(
-    (acc, cur) => acc + cur.completedTodos.length,
+    (acc, cur) => acc + (cur.completedTodos?.length || 0),
     0
   ) + todayCompletionsCount;
 
-  const currentStreak = () => {
-    let streak = 0;
+  // Calculate Streak
+  const getStreak = () => {
+    let streakCount = 0;
     const today = new Date();
-    // Start searching from today backwards
-    for (let i = 0; i < 90; i++) {
-      const checkDate = new Date();
-      checkDate.setDate(today.getDate() - i);
-      const dateStr = formatDate(checkDate);
-      const count = getDayCompletions(dateStr);
-      if (count > 0) {
-        streak++;
+    for (let i = 0; i < 120; i++) {
+      const walk = new Date();
+      walk.setDate(today.getDate() - i);
+      const walkStr = formatDate(walk);
+      if (getDayCompletions(walkStr) > 0) {
+        streakCount++;
       } else if (i === 0) {
-        // If today has 0 completions, we check if yesterday had completions to preserve streak
-        continue;
+        continue; // preserve today zero completion streak grace period
       } else {
         break;
       }
     }
-    return streak;
+    return streakCount;
   };
 
-  const streak = currentStreak();
+  const currentStreak = getStreak();
 
   return (
-    <div id="heatmap-container" className="bg-white p-6 rounded-3xl border-4 border-[#FFDEE9] shadow-sm relative overflow-visible">
+    <div className="bg-white p-6 rounded-3xl border-4 border-slate-800 shadow-md relative overflow-hidden font-mono receipt-jagged-bottom">
+      
+      {/* Decorative Receipt Header details */}
+      <div className="text-center border-b-2 border-dashed border-slate-300 pb-5 mb-5 space-y-1 text-xs">
+        <p className="tracking-widest font-black uppercase text-slate-800">
+          ★★★ THERMAL CALENDAR AUDIT ★★★
+        </p>
+        <div className="flex justify-between items-center text-[10px] text-slate-400 font-bold px-2 pt-1 font-mono">
+          <span>TXN ID: #8809482</span>
+          <span>REG: #05</span>
+          <span>MONTHLY EDITION: {theme.name}</span>
+        </div>
+      </div>
+
       {/* Heatmap header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-        <div className="flex items-center gap-2">
-          <div className="p-2 bg-pink-100 rounded-xl text-pink-500">
-            <Calendar size={22} id="calendar-icon" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div className="flex items-center gap-2.5">
+          <div className="p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-700">
+            <Calendar size={20} />
           </div>
           <div>
-            <h3 className="font-display font-semibold text-lg text-rose-800 flex items-center gap-1.5">
-              复盘能量热力图 <Sparkles size={16} className="text-amber-400 animate-spin-slow" />
+            <h3 className="font-mono font-extrabold text-sm text-slate-800 flex items-center gap-1">
+              LEDGER MATRIX <Sparkles size={13} className="text-amber-500 animate-pulse" />
             </h3>
-            <p className="text-xs text-rose-600/70 font-medium">按周一至周日格对齐 · 记录你闪闪发光的每一天</p>
+            <p className="text-[10px] text-slate-400 font-bold tracking-tight uppercase">
+              Collected badges show directly on completed days!
+            </p>
           </div>
         </div>
 
-        {/* Stats markers */}
-        <div className="flex items-center gap-3">
-          <div className="bg-white/80 backdrop-blur-sm px-3 py-1.5 rounded-2xl border border-pink-100 flex items-center gap-1.5 text-xs font-semibold text-pink-600">
-            <Heart size={14} className="fill-pink-500 text-pink-500" />
-            累计完成: <span className="font-bold text-sm text-pink-700">{totalCompleted}</span> 个
+        {/* Dynamic Stats badges */}
+        <div className="flex items-center gap-2 text-[10px] font-bold">
+          <div className="bg-slate-50 border border-slate-300 px-2.5 py-1.5 rounded flex items-center gap-1 text-slate-700">
+            <Heart size={11} className="fill-rose-500 text-rose-500" />
+            CHECKOUTS: <span className="text-slate-900 font-extrabold">{totalCompleted}</span>
           </div>
-          <div className="bg-white/80 backdrop-blur-sm px-3 py-1.5 rounded-2xl border border-yellow-200 flex items-center gap-1.5 text-xs font-semibold text-amber-600">
-            <Flame size={14} className="fill-amber-500 text-amber-500 animate-bounce" />
-            连续坚持: <span className="font-bold text-sm text-amber-700">{streak}</span> 天
+          <div className="bg-amber-50 border border-amber-300 px-2.5 py-1.5 rounded flex items-center gap-1 text-amber-700">
+            <Flame size={11} className="fill-amber-500 text-amber-500" />
+            STREAK: <span className="text-amber-900 font-extrabold">{currentStreak} DAYS</span>
           </div>
         </div>
       </div>
 
-      {/* Grid Container */}
-      <div className="relative overflow-visible pb-1">
-        <div className="flex select-none overflow-x-auto py-2 scrollbar-none">
-          {/* Day of Week Labels */}
-          <div className="grid grid-rows-7 gap-1.5 pr-2 pt-1 text-[11px] font-bold text-rose-700/60 justify-items-center">
+      {/* Grid container with thermal paper theme background */}
+      <div className="relative overflow-visible pb-1 select-none">
+        
+        {/* Dynamic Month Theme Header banner */}
+        <div 
+          className="px-3 py-1.5 rounded-lg border-2 border-dashed mb-4 flex justify-between items-center text-[10px] font-bold transition-all duration-300"
+          style={{ borderColor: theme.primary, backgroundColor: `${theme.primary}08` }}
+        >
+          <span className="font-extrabold uppercase" style={{ color: theme.primary }}>
+            🎨 ACTIVE EDITION: {theme.name}
+          </span>
+          <span className="font-mono opacity-80" style={{ color: theme.primary }}>
+            THEME SELECTED
+          </span>
+        </div>
+
+        <div className="flex overflow-x-auto py-2 scrollbar-none">
+          {/* Day labels column */}
+          <div className="grid grid-rows-7 gap-1.5 pr-3 text-[9px] font-extrabold text-slate-400 justify-items-center font-mono">
             {dayLabels.map((lbl, idx) => (
-              <div key={idx} className="h-6 w-5 flex items-center justify-center">
+              <div key={idx} className="h-6 w-8 flex items-center justify-end">
                 {lbl}
               </div>
             ))}
           </div>
 
-          {/* Core Grid Matrix (columns of weeks) */}
+          {/* Matrix roll */}
           <div className="flex gap-1.5 min-w-max relative overflow-visible flex-1 justify-between">
             {columns.map((columnDays, colIdx) => {
-              // Format month text overlays
               const firstDayOfCol = columnDays[0];
               const isFirstOfColMonth = firstDayOfCol.getDate() <= 7;
-              const monthLabel = isFirstOfColMonth
-                ? `${firstDayOfCol.getMonth() + 1}月`
+              const colMonth = firstDayOfCol.getMonth();
+              const monthLabelStr = isFirstOfColMonth
+                ? ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][colMonth]
                 : '';
 
               return (
                 <div key={colIdx} className="flex flex-col gap-1.5 relative">
-                  {/* Optional Month indicators on top */}
-                  {monthLabel && (
-                    <span className="absolute -top-5 left-0 text-[10px] font-bold text-rose-700/55 whitespace-nowrap">
-                      {monthLabel}
+                  {/* Month header labels on matrix */}
+                  {monthLabelStr && (
+                    <span 
+                      className="absolute -top-5 left-0 text-[8px] font-extrabold tracking-widest whitespace-nowrap border-b border-dotted"
+                      style={{ color: colMonth === referenceMonthIdx ? theme.primary : '#94A3B8', borderColor: colMonth === referenceMonthIdx ? theme.primary : '#E2E8F0' }}
+                    >
+                      {monthLabelStr}
                     </span>
                   )}
                   {columnDays.map((gameDay) => {
                     const dateStr = formatDate(gameDay);
                     const count = getDayCompletions(dateStr);
+                    const badge = getDayBadge(dateStr);
                     const isSelected = selectedDate === dateStr;
+
+                    // Compute styled BG classes based on state
+                    let bgStyle = "bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-400";
+                    if (count > 0) {
+                      bgStyle = isSelected 
+                        ? "bg-rose-50 border-2 border-rose-500 scale-110 z-10 text-rose-500"
+                        : "bg-slate-100 border border-slate-300 text-slate-700 shadow-sm";
+                    } else if (isSelected) {
+                      bgStyle = "bg-rose-50/50 border-2 border-dashed border-rose-400 scale-110 z-10";
+                    }
 
                     return (
                       <motion.button
                         key={dateStr}
                         id={`heatmap-cell-${dateStr}`}
-                        whileHover={{ scale: 1.25, zIndex: 30 }}
+                        whileHover={{ scale: 1.2, zIndex: 30 }}
                         onClick={() => onSelectDate(dateStr)}
                         onMouseEnter={(e) => handleMouseEnter(e, dateStr)}
                         onMouseLeave={() => setHoveredDate(null)}
-                        className={`h-6 w-6 rounded-md cursor-pointer transition-all duration-150 relative ${getCellColorClass(
-                          count
-                        )} ${
-                          isSelected
-                            ? 'ring-2 ring-rose-400 ring-offset-2 scale-110 z-10'
-                            : ''
-                        }`}
-                        title={dateStr}
+                        className={`h-6.5 w-6.5 rounded-lg cursor-pointer transition-all duration-150 relative flex items-center justify-center text-[10px] ${bgStyle}`}
                       >
-                        {/* Little indicator if daily journal exists */}
+                        {/* Display badge bonus on completed day cells! */}
+                        {badge ? (
+                          <span className="text-xs filter drop-shadow-[0_1px_1px_rgba(0,0,0,0.1)] leading-none">
+                            {badge}
+                          </span>
+                        ) : (
+                          count > 0 && <span className="font-extrabold font-mono text-[9px]">✔</span>
+                        )}
+
+                        {/* Dot indicator if daily review exists */}
                         {history[dateStr]?.dayNote && (
-                          <div className="absolute top-0.5 right-0.5 h-1.5 w-1.5 bg-yellow-400 rounded-full border-[0.5px] border-white" />
+                          <div className="absolute bottom-0.5 right-0.5 h-1 w-1 bg-amber-500 rounded-full" />
                         )}
                       </motion.button>
                     );
@@ -192,83 +255,87 @@ export default function Heatmap({
           </div>
         </div>
 
-        {/* Dynamic Tooltip on Hover */}
+        {/* Dynamic Micro Tooltip on Hover */}
         <AnimatePresence>
           {hoveredDate && tooltipPosition && (
             <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 10 }}
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              transition={{ duration: 0.15 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.12 }}
               style={{
                 position: 'absolute',
                 left: `${tooltipPosition.x}px`,
                 top: `${tooltipPosition.y}px`,
                 transform: 'translateX(-50%) translateY(-100%)',
               }}
-              className="z-40 w-56 p-3 bg-white/95 backdrop-blur-md rounded-2xl border-2 border-pink-100 shadow-cute text-xs text-slate-800 pointer-events-none"
+              className="z-40 w-52 p-3 bg-white rounded-xl border-2 border-slate-800 shadow-xl text-[10px] text-slate-700 pointer-events-none font-mono"
             >
-              <div className="font-bold text-rose-800 border-b border-pink-100 pb-1 mb-1.5 flex justify-between items-center">
+              <div className="font-extrabold text-slate-900 border-b border-dashed border-slate-200 pb-1.5 mb-1.5 flex justify-between items-center text-[10px] uppercase">
                 <span>{hoveredDate}</span>
-                <span className="font-display font-medium text-[10px] bg-yellow-100 text-amber-700 px-1.5 py-0.5 rounded-full">
-                  周{['日', '一', '二', '三', '四', '五', '六'][new Date(hoveredDate).getDay()]}
+                <span className="font-mono text-[9.5px] text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+                  {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][new Date(hoveredDate).getDay()]}
                 </span>
               </div>
               
-              <div className="space-y-1">
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-500 font-medium">当日完成次数:</span>
-                  <span className="font-bold text-pink-600 bg-pink-50 px-2 py-0.5 rounded-md">
-                    {getDayCompletions(hoveredDate)} 次
+              <div className="space-y-1 font-mono">
+                <div className="flex justify-between items-center text-[9px] text-slate-500">
+                  <span>ITEMS PURCHASED:</span>
+                  <span className="font-extrabold text-slate-900">
+                    {getDayCompletions(hoveredDate)} QTY
                   </span>
                 </div>
 
-                {/* List completed plans for that day */}
-                {history[hoveredDate] && history[hoveredDate].completedTodos.length > 0 && (
-                  <div className="mt-2 pt-1.5 border-t border-dashed border-pink-100">
-                    <p className="text-[10px] font-bold text-pink-500/80 mb-1">🎯 已完成的任务:</p>
-                    <ul className="space-y-1 pl-1 line-clamp-3">
+                {/* Show the collected Badge on Hover Tooltip! */}
+                {getDayBadge(hoveredDate) && (
+                  <div className="bg-yellow-50 border border-dashed border-yellow-300 p-1.5 rounded flex items-center gap-1 mt-1 font-extrabold text-amber-800 text-[9px]">
+                    <span className="text-xs">{getDayBadge(hoveredDate)}</span>
+                    <span>BADGE: COLLECTED</span>
+                  </div>
+                )}
+
+                {/* Listed Item checklist */}
+                {history[hoveredDate] && (history[hoveredDate]?.completedTodos?.length || 0) > 0 && (
+                  <div className="mt-1.5 pt-1.5 border-t border-dotted border-slate-200 text-slate-500 text-[8.5px] leading-tight">
+                    <p className="font-extrabold text-slate-700 uppercase mb-1">RECEIPT ITEMS:</p>
+                    <ul className="space-y-0.5 pl-1">
                       {history[hoveredDate].completedTodos.map((todo, tIdx) => (
-                        <li key={tIdx} className="text-[10px] text-slate-600 truncate flex items-center gap-1">
-                          <span className="text-pink-400">❤</span> {todo.title}
+                        <li key={tIdx} className="truncate flex items-center gap-1 uppercase">
+                          <span className="text-rose-500">♥</span> {todo.title}
                         </li>
                       ))}
                     </ul>
                   </div>
                 )}
 
-                {/* Snippet of daily journal note */}
+                {/* Review logs */}
                 {history[hoveredDate]?.dayNote && (
-                  <div className="mt-2 pt-1.5 border-t border-dashed border-amber-200 bg-yellow-50/50 p-1.5 rounded-lg flex gap-1 items-start">
-                    <MessageCircle size={10} className="text-amber-500 mt-0.5 shrink-0" />
-                    <p className="text-[10px] text-amber-800 italic line-clamp-2">
-                       &ldquo;{history[hoveredDate].dayNote}&rdquo;
-                    </p>
+                  <div className="mt-1.5 pt-1.5 border-t border-dashed border-slate-200 text-slate-500 text-[9px] leading-relaxed italic">
+                    &ldquo;{history[hoveredDate].dayNote}&rdquo;
                   </div>
                 )}
               </div>
               
-              {/* Cute arrow indicator */}
-              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-[8px] w-0 h-0 border-x-8 border-x-transparent border-t-8 border-t-white/95" />
+              {/* Tooltip arrow */}
+              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-[8px] w-0 h-0 border-x-6 border-x-transparent border-t-6 border-t-white" />
+              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-[10px] w-0 h-0 border-x-6 border-x-transparent border-t-6 border-t-slate-800 -z-10" />
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {/* Instructions / Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-dashed border-pink-100 text-[11px] text-rose-800/60 font-semibold">
-        <span className="flex items-center gap-1 animate-pulse">
-          ✨ 点击格子可以进行「计划-执行-复盘」每日日记填写喔！
+      {/* Instructions Roll Footer */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t-2 border-dashed border-slate-200 text-[9px] text-slate-400 font-bold uppercase font-mono">
+        <span className="flex items-center gap-1">
+          ✦ Click cell box to insert/edit PDCA logs!
         </span>
         <div className="flex items-center gap-1">
-          <span>加油度:</span>
-          <span>少</span>
-          <div className="h-3 w-3 rounded-sm bg-amber-50/50 border border-amber-100/30" />
-          <div className="h-3 w-3 rounded-sm bg-pink-100" />
-          <div className="h-3 w-3 rounded-sm bg-pink-200" />
-          <div className="h-3 w-3 rounded-sm bg-pink-300" />
-          <div className="h-3 w-3 rounded-sm bg-pink-400" />
-          <span>满</span>
+          <span>QTY:</span>
+          <span>0</span>
+          <div className="h-3 w-3 bg-slate-50 border border-slate-200" />
+          <div className="h-3 w-3 bg-slate-100 border border-slate-300" />
+          <div className="h-3 w-3 bg-rose-50 border border-rose-500" />
+          <span>PAID</span>
         </div>
       </div>
     </div>

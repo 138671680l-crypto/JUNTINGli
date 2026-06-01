@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronUp, ChevronDown, CheckCircle2, Circle, Trash2, Edit3, Save, Palette, Eye, AlignLeft } from 'lucide-react';
+import { ChevronUp, ChevronDown, Trash2, Edit3, Save, Palette, AlignLeft, ShieldAlert } from 'lucide-react';
 import { TodoItem } from '../types';
 
 interface TodoCardProps {
@@ -21,13 +21,13 @@ interface TodoCardProps {
   onMoveDown: (index: number) => void;
 }
 
-// Available gorgeous pastel styles for dynamic selection
+// Pastel borders and accent styles for aesthetics
 export const CAR_COLORS = [
-  { id: 'pink', name: '🌸 粉嫩桃花', bg: 'from-rose-50/90 to-pink-100/70', border: 'border-pink-200', text: 'text-pink-700', activeBadge: 'bg-pink-100 text-pink-700', ring: 'ring-pink-300' },
-  { id: 'yellow', name: '🍯 香蕉牛奶', bg: 'from-amber-50/90 to-yellow-100/70', border: 'border-yellow-200', text: 'text-amber-800', activeBadge: 'bg-yellow-100 text-amber-800', ring: 'ring-yellow-300' },
-  { id: 'green', name: '🌿 茉莉清茶', bg: 'from-emerald-50/90 to-teal-100/70', border: 'border-emerald-200', text: 'text-emerald-800', activeBadge: 'bg-emerald-100 text-emerald-800', ring: 'ring-emerald-300' },
-  { id: 'purple', name: '🔮 芋泥啵啵', bg: 'from-purple-50/90 to-indigo-100/70', border: 'border-purple-200', text: 'text-purple-800', activeBadge: 'bg-purple-100 text-purple-800', ring: 'ring-purple-300' },
-  { id: 'blue', name: '💎 海盐汽水', bg: 'from-sky-50/90 to-blue-100/70', border: 'border-sky-200', text: 'text-sky-800', activeBadge: 'bg-blue-100 text-sky-800', ring: 'ring-blue-300' },
+  { id: 'pink', name: 'PINK FLOWER', border: 'border-pink-300', text: 'text-pink-600', bg: 'bg-pink-50/50' },
+  { id: 'yellow', name: 'LEMON BANANA', border: 'border-yellow-300', text: 'text-amber-600', bg: 'bg-yellow-50/50' },
+  { id: 'green', name: 'MINT TEA', border: 'border-emerald-300', text: 'text-emerald-700', bg: 'bg-emerald-50/50' },
+  { id: 'purple', name: 'SWEET TARO', border: 'border-purple-300', text: 'text-purple-600', bg: 'bg-purple-50/50' },
+  { id: 'blue', name: 'SEA WATER', border: 'border-sky-300', text: 'text-sky-600', bg: 'bg-sky-50/50' },
 ];
 
 export default function TodoCard({
@@ -45,9 +45,8 @@ export default function TodoCard({
   const [editTitle, setEditTitle] = useState(todo.title);
   const [editNote, setEditNote] = useState(todo.note || '');
   const [showColorPicker, setShowColorPicker] = useState(false);
-  const [showNoteEditor, setShowNoteEditor] = useState(false);
 
-  const matchedColor = CAR_COLORS.find((c) => c.id === todo.color) || CAR_COLORS[0];
+  const matchedStyle = CAR_COLORS.find((c) => c.id === todo.color) || CAR_COLORS[0];
 
   const handleSave = () => {
     if (!editTitle.trim()) return;
@@ -56,7 +55,6 @@ export default function TodoCard({
       note: editNote || undefined,
     });
     setIsEditing(false);
-    setShowNoteEditor(false);
   };
 
   const handleColorSelect = (colorId: string) => {
@@ -64,66 +62,93 @@ export default function TodoCard({
     setShowColorPicker(false);
   };
 
+  const serialNum = String(index + 1).padStart(3, '0');
+
+  // Format the checkout time cleanly
+  const checkTime = todo.completedAt 
+    ? new Date(todo.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
+    : '';
+
   return (
     <motion.div
       layoutId={`card-${todo.id}`}
       id={`todo-card-${todo.id}`}
-      className={`relative rounded-3xl border-4 p-5 bg-gradient-to-br ${matchedColor.bg} ${matchedColor.border} shadow-warm-pink transition-all duration-300`}
-      whileHover={isReadOnly ? {} : { y: -4, boxShadow: '0 15px 35px -5px rgba(255, 133, 162, 0.25)' }}
+      className={`relative p-5 bg-white border-2 border-dashed ${matchedStyle.border} shadow-sm transition-all duration-300 overflow-hidden group`}
+      whileHover={{ y: -2, boxShadow: '0 8px 20px rgba(0,0,0,0.04)' }}
     >
       {/* Top Banner indicating read-only shared items */}
       {isReadOnly && (
-        <span className="absolute -top-2.5 right-6 px-2.5 py-0.5 rounded-full text-[10px] bg-rose-200 text-rose-700 font-bold tracking-wider uppercase">
-          只读共享
+        <span className="absolute top-2 right-2 px-2 py-0.5 rounded text-[9px] bg-amber-100 text-amber-700 font-mono font-bold tracking-wider uppercase flex items-center gap-1 z-10">
+          <ShieldAlert size={10} /> SHARED READONLY
         </span>
       )}
 
+      {/* Red PAID Stamp when completed */}
+      <AnimatePresence>
+        {todo.completed && (
+          <motion.div
+            initial={{ scale: 2.2, opacity: 0, rotate: -30 }}
+            animate={{ scale: 1, opacity: 0.85, rotate: -12 }}
+            exit={{ scale: 0, opacity: 0 }}
+            transition={{ type: 'spring', damping: 12, stiffness: 200 }}
+            className="absolute top-4 right-16 z-20 pointer-events-none flex flex-col items-center justify-center border-4 border-double border-rose-500 bg-white/95 rounded-xl px-4 py-1 font-mono text-rose-500 font-extrabold shadow-md transform"
+          >
+            <span className="text-2xl tracking-widest uppercase select-none leading-none">PAID</span>
+            <span className="text-[9px] tracking-normal font-mono text-rose-500 font-bold opacity-80 mt-0.5">
+              {todo.completedAt || 'CHECKOUT'}
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <div className="flex items-start gap-4">
-        {/* Checkbox with thick border style matching theme guidelines */}
+        {/* Adorable checkbox styled like a grocery basket check */}
         <button
           onClick={() => !isReadOnly && onToggleComplete(todo.id)}
           disabled={isReadOnly}
-          className={`h-8 w-8 mt-1 rounded-xl border-4 flex-shrink-0 transition-all flex items-center justify-center cursor-pointer disabled:cursor-not-allowed ${
+          className={`h-9 w-9 rounded-xl border-2 font-mono text-sm flex-shrink-0 transition-all flex items-center justify-center cursor-pointer disabled:cursor-not-allowed ${
             todo.completed 
-              ? 'bg-pink-brand border-pink-brand text-white' 
-              : 'border-pink-soft bg-white hover:border-pink-medium'
+              ? 'bg-rose-500 border-rose-500 text-white shadow-sm' 
+              : 'border-slate-300 bg-white hover:border-rose-400 text-slate-400 hover:text-rose-500'
           }`}
+          title={todo.completed ? "Mark as active" : "Check out item"}
         >
-          {todo.completed && (
+          {todo.completed ? (
             <motion.span 
-              initial={{ scale: 0.5 }}
+              initial={{ scale: 0.4 }}
               animate={{ scale: 1 }}
-              className="text-sm font-black"
+              className="font-bold text-center"
             >
               ✔
             </motion.span>
+          ) : (
+            <span className="opacity-0 group-hover:opacity-100 text-[11px] font-bold">🛒</span>
           )}
         </button>
 
-        {/* Content main */}
-        <div className="flex-1 min-w-0">
+        {/* Content Area */}
+        <div className="flex-1 min-w-0 font-mono text-xs">
           {isEditing ? (
             <div className="space-y-2 mt-1">
               <input
                 type="text"
-                className="w-full bg-white p-2.5 border-2 border-pink-soft rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-pink-medium text-[#6B5B5D]"
+                className="w-full bg-slate-50 p-2.5 border-2 border-dashed border-slate-300 rounded-lg text-xs font-bold font-mono focus:outline-none focus:border-rose-400 text-slate-800"
                 value={editTitle}
                 onChange={(e) => setEditTitle(e.target.value)}
-                placeholder="事项名称..."
+                placeholder="Product item name..."
               />
               <textarea
-                className="w-full bg-white p-2.5 border-2 border-pink-soft rounded-xl text-xs font-semibold resize-none h-16 focus:outline-none focus:ring-2 focus:ring-pink-medium text-[#6B5B5D]"
+                className="w-full bg-slate-50 p-2.5 border-2 border-dashed border-slate-300 rounded-lg text-xs font-mono h-16 resize-none focus:outline-none focus:border-rose-400 text-slate-800"
                 value={editNote}
                 onChange={(e) => setEditNote(e.target.value)}
-                placeholder="添加任务备注 / 计划思路 / 复盘准备..."
+                placeholder="Item specification notes..."
               />
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 pt-1">
                 <button
                   onClick={handleSave}
-                  className="px-3 py-1.5 bg-pink-brand text-white text-xs font-black rounded-lg flex items-center gap-1 hover:bg-pink-brand/90 cursor-pointer"
+                  className="px-3 py-1 bg-slate-800 text-white text-[10px] font-bold rounded hover:bg-slate-700 cursor-pointer"
                 >
-                  <Save size={12} />
-                  保存
+                  SAVE
                 </button>
                 <button
                   onClick={() => {
@@ -131,105 +156,111 @@ export default function TodoCard({
                     setEditNote(todo.note || '');
                     setIsEditing(false);
                   }}
-                  className="px-2.5 py-1.5 bg-slate-100 text-slate-600 text-xs font-bold rounded-lg hover:bg-slate-200 cursor-pointer"
+                  className="px-2.5 py-1 bg-slate-200 text-slate-700 text-[10px] font-bold rounded hover:bg-slate-300 cursor-pointer"
                 >
-                  取消
+                  CANCEL
                 </button>
               </div>
             </div>
           ) : (
             <div className="space-y-1">
+              {/* Product ID & Complete Stamp */}
+              <div className="flex items-center gap-1.5 text-slate-400 text-[10px]">
+                <span>ITEM #{serialNum}</span>
+                <span>•</span>
+                <span>DEPT: GENERAL</span>
+                {todo.completed && <span className="text-emerald-500 font-bold ml-1">✓ CHECKED</span>}
+              </div>
+
               {/* Title display */}
               <h4
-                className={`font-display font-black text-lg break-words text-rose-900 ${
-                  todo.completed ? 'line-through text-slate-400 decoration-pink-300/80 decoration-4' : ''
+                className={`font-mono text-sm font-bold text-slate-800 leading-snug break-all ${
+                  todo.completed ? 'line-through text-slate-400 decoration-rose-500/60 decoration-2' : ''
                 }`}
               >
                 {todo.title}
               </h4>
 
-              {/* Note preview if exists, or simple placeholder button to add */}
-              {todo.note ? (
-                <div className="bg-white/60 p-3 rounded-2xl border-2 border-pink-soft/40 mt-2 flex gap-1.5 items-start">
-                  <AlignLeft size={12} className="text-pink-brand mt-0.5 shrink-0" />
-                  <p className="text-xs text-[#6B5B5D]/90 font-bold break-words whitespace-pre-wrap leading-relaxed italic">
-                    {todo.note}
+              {/* Specification Note Preview */}
+              {todo.note && (
+                <div className="bg-slate-50 p-2.5 border border-dashed border-slate-200 mt-2 rounded flex gap-1.5 items-start">
+                  <AlignLeft size={12} className="text-slate-400 mt-0.5 shrink-0" />
+                  <p className="text-[10px] text-slate-500 break-words whitespace-pre-wrap font-mono uppercase">
+                    SPECIFICATION: {todo.note}
                   </p>
                 </div>
-              ) : (
-                !isReadOnly && (
-                  <button
-                    onClick={() => {
-                      setShowNoteEditor(!showNoteEditor);
-                      setIsEditing(true);
-                    }}
-                    className="text-[11px] text-[#FF7EB3] hover:text-[#FF7EB3]/90 flex items-center gap-1 mt-1.5 font-black uppercase tracking-wider group cursor-pointer"
-                  >
-                    <AlignLeft size={11} className="group-hover:scale-110" />
-                    + DETAILS / 添加备注
-                  </button>
-                )
+              )}
+
+              {/* Beautiful collected Badge display when completed */}
+              {todo.completed && todo.badgeSymbol && (
+                <motion.div 
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="inline-flex items-center gap-1.5 bg-yellow-50 border border-dashed border-yellow-300 text-amber-800 text-[10px] font-extrabold px-2.5 py-1 mt-2.5 rounded-full"
+                >
+                  <span className="text-xs">{todo.badgeSymbol}</span>
+                  <span>BADGE BONUS: {todo.badgeName}</span>
+                </motion.div>
               )}
             </div>
           )}
         </div>
 
-        {/* Right side operations */}
+        {/* Right operations */}
         {!isReadOnly && (
           <div className="flex items-center gap-1 shrink-0 ml-1">
-            {/* Quick sorting arrows for seamless layout transitions */}
+            {/* Sorters */}
             <div className="flex flex-col gap-0.5">
               <button
                 disabled={index === 0}
                 onClick={() => onMoveUp(index)}
-                className={`p-1 rounded-lg hover:bg-white/60 text-slate-500 disabled:opacity-25 transition-all cursor-pointer`}
-                title="向上移动"
+                className={`p-1 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-700 disabled:opacity-20 transition-all cursor-pointer`}
+                title="Move item up"
               >
-                <ChevronUp size={16} />
+                <ChevronUp size={14} />
               </button>
               <button
                 disabled={index === totalCount - 1}
                 onClick={() => onMoveDown(index)}
-                className={`p-1 rounded-lg hover:bg-white/60 text-slate-500 disabled:opacity-25 transition-all cursor-pointer`}
-                title="向下移动"
+                className={`p-1 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-700 disabled:opacity-20 transition-all cursor-pointer`}
+                title="Move item down"
               >
-                <ChevronDown size={16} />
+                <ChevronDown size={14} />
               </button>
             </div>
 
-            {/* Change card color */}
+            {/* Color Palette setting */}
             <div className="relative">
               <button
                 onClick={() => setShowColorPicker(!showColorPicker)}
-                className="p-1.5 rounded-xl hover:bg-white/60 text-pink-500/85 hover:text-pink-600 cursor-pointer"
-                title="选择卡片颜色"
+                className="p-1 text-slate-400 hover:text-rose-500 cursor-pointer"
+                title="Change ticket color"
               >
-                <Palette size={16} />
+                <Palette size={14} />
               </button>
               
-              {/* Color options dropdown popup */}
               <AnimatePresence>
                 {showColorPicker && (
                   <>
-                    <div className="fixed inset-0 z-10" onClick={() => setShowColorPicker(false)} />
+                    <div className="fixed inset-0 z-30" onClick={() => setShowColorPicker(false)} />
                     <motion.div
                       initial={{ opacity: 0, scale: 0.9, y: 5 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.9, y: 5 }}
-                      className="absolute right-0 mt-1.5 z-20 bg-white p-2 rounded-2xl border border-pink-100 shadow-cute w-36 space-y-1"
+                      className="absolute right-0 mt-1.5 z-40 bg-white p-2 rounded-lg border border-slate-200 shadow-xl w-32 space-y-1 font-mono text-[10px]"
                     >
                       {CAR_COLORS.map((color) => (
                         <button
                           key={color.id}
                           onClick={() => handleColorSelect(color.id)}
-                          className={`w-full text-left px-2 py-1.5 rounded-xl hover:bg-pink-50/50 flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
-                            todo.color === color.id ? 'bg-pink-50' : ''
+                          className={`w-full text-left px-2 py-1 rounded hover:bg-slate-50 flex items-center gap-1.5 font-bold cursor-pointer ${
+                            todo.color === color.id ? 'bg-slate-50' : ''
                           }`}
                         >
                           <span
-                            className={`w-4 h-4 rounded-full border border-pink-200 inline-block bg-gradient-to-br ${color.bg}`}
+                            className={`w-3.5 h-3.5 rounded border border-slate-300 inline-block ${color.bg}`}
                           />
-                          <span className={color.text}>{color.name.split(' ')[1]}</span>
+                          <span className={color.text}>{color.name}</span>
                         </button>
                       ))}
                     </motion.div>
@@ -238,22 +269,22 @@ export default function TodoCard({
               </AnimatePresence>
             </div>
 
-            {/* Edit Title button */}
+            {/* Edit button */}
             <button
               onClick={() => setIsEditing(!isEditing)}
-              className="p-1.5 rounded-xl hover:bg-white/60 text-indigo-500/85 hover:text-indigo-600 cursor-pointer"
-              title="编辑内容"
+              className="p-1 text-slate-400 hover:text-slate-800 cursor-pointer"
+              title="Edit details"
             >
-              <Edit3 size={16} />
+              <Edit3 size={14} />
             </button>
 
-            {/* Trash Delete */}
+            {/* Delete button */}
             <button
               onClick={() => onDelete(todo.id)}
-              className="p-1.5 rounded-xl hover:bg-rose-100/85 text-rose-500/85 hover:text-rose-600 cursor-pointer"
-              title="删除任务"
+              className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+              title="Void item"
             >
-              <Trash2 size={16} />
+              <Trash2 size={14} />
             </button>
           </div>
         )}

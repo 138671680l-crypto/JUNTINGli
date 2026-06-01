@@ -5,7 +5,7 @@
 
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { X, Check, Save, Sparkles, BookOpen, Star } from 'lucide-react';
+import { X, Save, Sparkles, BookOpen, Star, ShieldAlert } from 'lucide-react';
 import { DayHistoryRecord } from '../types';
 
 interface DailyReviewModalProps {
@@ -36,93 +36,86 @@ export default function DailyReviewModal({
   };
 
   const parsedDate = new Date(date);
-  const weekDayStr = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'][
+  const weekDayStr = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][
     parsedDate.getDay()
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-rose-950/40 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
       <motion.div
-        initial={{ scale: 0.9, opacity: 0, y: 15 }}
+        initial={{ scale: 0.95, opacity: 0, y: 15 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
-        exit={{ scale: 0.9, opacity: 0, y: 15 }}
+        exit={{ scale: 0.95, opacity: 0, y: 15 }}
         transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-        className="w-full max-w-lg bg-gradient-to-b from-white to-amber-50 rounded-3xl border-3 border-pink-200 outline-none p-6 shadow-cute relative overflow-hidden"
+        className="w-full max-w-lg bg-white rounded-3xl border-4 border-slate-800 p-6 shadow-2xl relative overflow-hidden font-mono"
       >
-        {/* Adorable bubbly decoration */}
-        <div className="absolute top-0 right-0 w-24 h-24 bg-pink-100 rounded-bl-full pointer-events-none opacity-60" />
-        <div className="absolute bottom-0 left-0 w-16 h-16 bg-yellow-100 rounded-tr-full pointer-events-none opacity-60" />
+        {/* Receipt aesthetic watermark design */}
+        <div className="absolute top-0 right-0 w-32 h-32 bg-slate-50 rounded-bl-full pointer-events-none opacity-50 border-l border-b border-dashed border-slate-200" />
 
         {/* Modal Header */}
         <div className="flex justify-between items-start mb-5 relative">
-          <div className="flex items-center gap-2">
-            <div className="p-2.5 bg-yellow-100 text-amber-600 rounded-2xl">
-              <BookOpen size={22} />
+          <div className="flex items-center gap-2.5">
+            <div className="p-2.5 bg-slate-100 text-slate-800 rounded-xl border border-slate-300">
+              <BookOpen size={20} />
             </div>
             <div>
-              <h2 className="text-xl font-display font-semibold text-rose-800 flex items-center gap-1">
-                计划-执行-复盘 <Sparkles size={16} className="text-pink-500 animate-pulse" />
+              <h2 className="text-sm font-extrabold tracking-tight text-slate-800 uppercase">
+                REVIEW STATION / 复盘记
               </h2>
-              <p className="text-xs text-rose-600/70 font-semibold mt-0.5">
-                {date} · {weekDayStr}
+              <p className="text-[10px] text-slate-400 font-bold mt-0.5 font-mono">
+                DATE: {date} ({weekDayStr})
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 px-2 text-rose-400 hover:text-rose-600 hover:bg-pink-100/50 rounded-xl transition-all"
+            className="p-1.5 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-all cursor-pointer"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="space-y-4 mb-6 relative z-10">
-          {/* Section: Completed tasks list */}
-          <div className="bg-white/80 p-4 rounded-2xl border border-pink-100/70 shadow-sm">
-            <h3 className="text-sm font-bold text-rose-800 mb-2 flex items-center gap-1.5">
-              <Check size={16} className="text-pink-500" />
-              当天完成的任务 ({historyRecord?.completedTodos.length || 0})
+        <div className="space-y-4 mb-6 relative z-10 text-xs">
+          {/* Section: Completed items ledger */}
+          <div className="bg-slate-50 p-4 rounded-xl border border-dashed border-slate-300">
+            <h3 className="text-[10px] font-extrabold text-slate-700 uppercase mb-2 pb-1.5 border-b border-dashed border-slate-200 flex items-center justify-between">
+              <span>CHECKED OUT ITEMS ({historyRecord?.completedTodos.length || 0})</span>
+              <span className="text-rose-500 font-bold font-mono">★★★★★</span>
             </h3>
+            
             {historyRecord && historyRecord.completedTodos.length > 0 ? (
-              <div className="space-y-2 max-h-36 overflow-y-auto pr-1">
-                {historyRecord.completedTodos.map((todo) => (
+              <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1 font-mono text-[10px] text-slate-600">
+                {historyRecord.completedTodos.map((todo, idx) => (
                   <div
                     key={todo.id}
-                    className="flex flex-col p-2 bg-pink-50/50 rounded-xl border border-pink-100/30 text-xs"
+                    className="flex justify-between items-start py-0.5 border-b border-dotted border-slate-200"
                   >
-                    <div className="flex items-center justify-between text-slate-700">
-                      <span className="font-semibold line-through decoration-pink-300">
-                        ✨ {todo.title}
-                      </span>
-                      <span className="text-[10px] text-pink-400">
-                        {todo.completedAt ? new Date(todo.completedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                      </span>
-                    </div>
-                    {todo.note && (
-                      <em className="text-[10px] text-slate-500 mt-1 pl-4 border-l-2 border-pink-200">
-                        备注: {todo.note}
-                      </em>
-                    )}
+                    <span className="font-bold truncate max-w-[280px]">
+                      {idx + 1}. {todo.title}
+                    </span>
+                    <span className="text-slate-400 shrink-0 font-bold ml-2">
+                      [PAID]
+                    </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-rose-500/50 italic py-2 text-center">
-                当天没有完成的任务记录，快去动手吧！
+              <p className="text-[10px] text-slate-400 italic py-2 text-center">
+                 No items checked out on this receipt date. Run some tasks!
               </p>
             )}
           </div>
 
-          {/* Section: Written Note feedback */}
-          <div>
-            <label className="block text-sm font-bold text-rose-800 mb-2 flex items-center gap-1.5">
-              <Star size={16} className="text-amber-500 fill-amber-500" />
-              今日心语 & 复盘日记 (PDCA Reflection)
+          {/* Section: Written Note reflection input */}
+          <div className="space-y-1.5">
+            <label className="block text-[10px] font-extrabold text-slate-700 uppercase flex items-center gap-1.5">
+              <Star size={12} className="text-amber-500 fill-amber-500" />
+              PDCA COUNTER / 今日反思与复盘
             </label>
             <textarea
-              className="w-full h-32 p-3 bg-white/95 rounded-2xl border-2 border-pink-200 focus:border-pink-400 focus:ring-1 focus:ring-pink-300 outline-none text-sm leading-relaxed text-slate-800 resize-none transition-shadow duration-150 placeholder:text-rose-300/60"
-              placeholder="复盘点拨：今天做到了什么？计划有哪些推迟？有什么地方还可以改进？写下你的复盘，让明天闪闪发光吧！⭐️"
+              className="w-full h-28 p-3 bg-slate-50 rounded-xl border-2 border-dashed border-slate-300 focus:border-slate-800 focus:bg-white outline-none text-xs leading-relaxed text-slate-800 resize-none transition-all placeholder:text-slate-400"
+              placeholder="What did you construct today? What was delayed? How can tomorrow's basket be improved? Write down your reflections here... 让每天都在闪闪发光。"
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
             />
@@ -130,20 +123,22 @@ export default function DailyReviewModal({
         </div>
 
         {/* Modal Footer Actions */}
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-dashed border-pink-100 relative">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 border-2 border-pink-200 hover:border-pink-300 text-rose-700 rounded-2xl text-xs font-bold transition-all"
-          >
-            取消
-          </button>
-          <button
-            onClick={handleSave}
-            className="px-5 py-2 bg-gradient-to-r from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 text-white font-bold rounded-2xl text-xs transition-all flex items-center gap-1.5 shadow-[0_4px_12px_rgba(244,63,94,0.3)] hover:shadow-[0_6px_16px_rgba(244,63,94,0.4)]"
-          >
-            <Save size={14} />
-            保存复盘记录
-          </button>
+        <div className="flex items-center justify-between pt-3 border-t border-dashed border-slate-200 text-[10px]">
+          <span className="text-slate-400 font-bold font-mono">STATION #4910</span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onClose}
+              className="px-3.5 py-2 border border-slate-200 hover:border-slate-800 rounded font-bold transition-all cursor-pointer text-slate-500 uppercase"
+            >
+              Close
+            </button>
+            <button
+              onClick={handleSave}
+              className="px-4 py-2 bg-slate-800 text-white rounded font-bold hover:bg-slate-700 transition-all flex items-center gap-1 cursor-pointer uppercase shadow-md"
+            >
+              <span>Save Entry</span>
+            </button>
+          </div>
         </div>
       </motion.div>
     </div>

@@ -1,10 +1,11 @@
 @import "tailwindcss";
 
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Quicksand:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Quicksand:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700;800&display=swap');
 
 @theme {
   --font-sans: "Quicksand", "Fredoka", system-ui, -apple-system, sans-serif;
   --font-display: "Fredoka", sans-serif;
+  --font-mono: "JetBrains Mono", "Courier New", monospace;
   
   --color-pink-brand: #FF7EB3;
   --color-yellow-brand: #FFCC33;
@@ -16,16 +17,55 @@
   
   --shadow-warm-pink: 0 10px 25px -5px rgba(255, 126, 179, 0.25), 0 8px 10px -6px rgba(255, 126, 179, 0.25);
   --shadow-warm-yellow: 0 10px 25px -5px rgba(255, 204, 51, 0.35), 0 8px 10px -6px rgba(255, 204, 51, 0.35);
-  --shadow-cute: 0 12px 30px -4px rgba(255, 126, 179, 0.3);
-  --shadow-cute-hover: 0 20px 40px -4px rgba(255, 126, 179, 0.45);
+  --shadow-cute: 0 12px 30px -4px rgba(255, 126, 179, 0.15);
+  --shadow-cute-hover: 0 20px 40px -4px rgba(255, 126, 179, 0.25);
 }
 
 @layer base {
   body {
-    background-color: #FFF5F7;
-    color: #6B5B5D;
+    background-color: #FFF9FA;
+    color: #4A3E40;
     font-family: var(--font-sans);
   }
+}
+
+/* Receipt Zigzag effect for jagged thermal paper ticket edges */
+.receipt-jagged-top {
+  position: relative;
+}
+.receipt-jagged-top::before {
+  content: "";
+  display: block;
+  position: absolute;
+  top: -10px;
+  left: 0;
+  width: 100%;
+  height: 10px;
+  background-image: linear-gradient(135deg, transparent 50%, #ffffff 50%), linear-gradient(225deg, transparent 50%, #ffffff 50%);
+  background-size: 14px 10px;
+  background-repeat: repeat-x;
+}
+
+.receipt-jagged-bottom {
+  position: relative;
+}
+.receipt-jagged-bottom::after {
+  content: "";
+  display: block;
+  position: absolute;
+  bottom: -10px;
+  left: 0;
+  width: 100%;
+  height: 10px;
+  background-image: linear-gradient(45deg, transparent 50%, #ffffff 50%), linear-gradient(-45deg, transparent 50%, #ffffff 50%);
+  background-size: 14px 10px;
+  background-repeat: repeat-x;
+  z-index: 5;
+}
+
+/* Thermal paper roll styling */
+.receipt-paper-roll {
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.03);
 }
 
 /* Custom scrollbar to keep it super cute and adorable and soft rounded */
