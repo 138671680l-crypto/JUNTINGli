@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Quicksand:wght@400;500;600;700&display=swap');
+
+@theme {
+  --font-sans: "Quicksand", "Fredoka", system-ui, -apple-system, sans-serif;
+  --font-display: "Fredoka", sans-serif;
+  
+  --color-pink-brand: #FF7EB3;
+  --color-yellow-brand: #FFCC33;
+  --color-pink-soft: #FFDEE9;
+  --color-pink-medium: #FFB3C1;
+  --color-pink-light: #FFF5F7;
+  --color-text-brand: #6B5B5D;
+  --color-text-subtitle: #D4848F;
+  
+  --shadow-warm-pink: 0 10px 25px -5px rgba(255, 126, 179, 0.25), 0 8px 10px -6px rgba(255, 126, 179, 0.25);
+  --shadow-warm-yellow: 0 10px 25px -5px rgba(255, 204, 51, 0.35), 0 8px 10px -6px rgba(255, 204, 51, 0.35);
+  --shadow-cute: 0 12px 30px -4px rgba(255, 126, 179, 0.3);
+  --shadow-cute-hover: 0 20px 40px -4px rgba(255, 126, 179, 0.45);
+}
+
+@layer base {
+  body {
+    background-color: #FFF5F7;
+    color: #6B5B5D;
+    font-family: var(--font-sans);
+  }
+}
+
+/* Custom scrollbar to keep it super cute and adorable and soft rounded */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #FFDEE9;
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #FFB3C1;
+}
